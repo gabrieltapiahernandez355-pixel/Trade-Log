@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TradeLog Pro</title>
+<link rel="icon" href="https://public-frontend-cos.metadl.com/mgx/img/favicon_atoms.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">TRADE<span>LOG</span> <em>PRO</em></div>
+  <nav id="main-nav">
+    <button id="btn-inicio" class="active" onclick="nav('inicio')">Dashboard</button>
+    <button id="btn-operar" onclick="nav('operar')">Nueva Orden</button>
+    <button id="btn-analisis" onclick="nav('analisis')">Análisis</button>
+    <button id="btn-estrategias" onclick="nav('estrategias')">Estrategias</button>
+    <button id="btn-historial" onclick="nav('historial')">Historial</button>
+    <button id="btn-cuentas" onclick="nav('cuentas')">Cuentas</button>
+  </nav>
+  <div class="header-acc">
+    <span id="hdr-acc-label">Sin cuenta</span>
+    <span id="hdr-acc-bal" class="hdr-bal">—</span>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<!-- Mobile nav overlay -->
+<div class="mobile-menu" id="mobile-menu">
+  <button onclick="nav('inicio');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button onclick="nav('operar');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Nueva Orden
+  </button>
+  <button onclick="nav('analisis');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Análisis
+  </button>
+  <button onclick="nav('estrategias');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Estrategias
+  </button>
+  <button onclick="nav('historial');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Historial
+  </button>
+  <button onclick="nav('cuentas');toggleMenu()" class="mob-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    Cuentas
+  </button>
+</div>
+
+<!-- Overtrading Alert Banner -->
+<div id="overtrading-banner" class="overtrading-banner" style="display:none;">
+  <div class="banner-inner">
+    <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span id="overtrading-msg"></span>
+  </div>
+  <button onclick="document.getElementById('overtrading-banner').style.display='none'" class="banner-close">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- Revenge Trading Alert Banner -->
+<div id="revenge-banner" class="revenge-banner" style="display:none;">
+  <div class="banner-inner">
+    <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v2m0 4h.01M5.07 19H18.93a2 2 0 0 0 1.72-2.98L13.72 4.02a2 2 0 0 0-3.44 0L3.35 16.02A2 2 0 0 0 5.07 19z"/></svg>
+    <span id="revenge-msg"></span>
+  </div>
+  <button onclick="document.getElementById('revenge-banner').style.display='none'" class="banner-close">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- AI Analysis Modal -->
+<div id="ai-modal" class="modal-overlay" style="display:none;" onclick="closeAiModal(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-icon-badge ia-badge">IA</div>
+        <h2>Análisis IA del Trade</h2>
+      </div>
+      <button onclick="closeAiModal()" class="modal-close" title="Cerrar">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="ai-modal-content" class="modal-content"></div>
+  </div>
+</div>
+
+<!-- Trade Detail Modal -->
+<div id="trade-modal" class="modal-overlay" style="display:none;" onclick="closeTradeModal(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-icon-badge trade-badge">T</div>
+        <h2 id="modal-trade-title">Detalle del Trade</h2>
+      </div>
+      <button onclick="closeTradeModal()" class="modal-close" title="Cerrar">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="trade-modal-content" class="modal-content"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <section id="p-inicio" class="pantalla">
+    <div class="section-header">
+      <div>
+        <h1>Panel de Control</h1>
+        <p id="txt-cuenta-activa" class="subtitle">Selecciona una cuenta en configuración</p>
+      </div>
+    </div>
+
+    <div id="overtrading-widget" class="overtrading-card" style="display:none;"></div>
+    <!-- Revenge Trading Widget in Dashboard -->
+    <div id="revenge-widget" class="revenge-card" style="display:none;"></div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <span class="stat-label">Balance</span>
+        <strong id="dash-balance">$0.00</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">P&amp;L Total</span>
+        <strong id="dash-pnl">$0.00</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">P&amp;L Diario</span>
+        <strong id="dash-pnl-diario">$0.00</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">P&amp;L Semanal</span>
+        <strong id="dash-pnl-semanal">$0.00</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">P&amp;L Mensual</span>
+        <strong id="dash-pnl-mensual">$0.00</strong>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <span class="stat-label">Win Rate</span>
+        <strong id="dash-wr">0%</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Profit Factor</span>
+        <strong id="dash-pf">—</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Operaciones</span>
+        <strong id="dash-trades">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Racha Gan.</span>
+        <strong id="dash-wstreak">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Racha Perd.</span>
+        <strong id="dash-lstreak">0</strong>
+      </div>
+    </div>
+
+    <!-- Extra stat: Comisiones totales -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <span class="stat-label">Comisiones Totales</span>
+        <strong id="dash-comm" style="color:var(--warning)">-$0.00</strong>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Equity Curve</h3>
+        <div class="chart-wrap" style="height:200px;"><canvas id="c-equity-dash"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Últimas Operaciones</h3>
+        <div id="lista-trades-dash"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NUEVA ORDEN -->
+  <section id="p-operar" class="pantalla" style="display:none;">
+    <div class="section-header"><h1>Nueva Operación</h1></div>
+    <!-- Revenge trading warning when entering new trade -->
+    <div id="revenge-trade-warning" class="revenge-trade-warning" style="display:none;"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Detalles del Trade</h3>
+        <div class="input-group">
+          <label>Mercado</label>
+          <select id="in-mercado" onchange="actualizarActivos()">
+            <option value="crypto">Criptomonedas</option>
+            <option value="forex">Forex</option>
+            <option value="acciones">Acciones</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Activo</label>
+          <select id="in-activo"></select>
+        </div>
+        <div class="input-group">
+          <label>Dirección</label>
+          <div class="dir-toggle">
+            <button id="btn-long" class="dir-btn active long" onclick="setDir('LONG')">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+              LONG
+            </button>
+            <button id="btn-short" class="dir-btn" onclick="setDir('SHORT')">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+              SHORT
+            </button>
+          </div>
+          <input type="hidden" id="in-dir" value="LONG">
+        </div>
+        <div class="input-group">
+          <label>Fecha</label>
+          <input type="date" id="in-fecha">
+        </div>
+        <div class="input-group">
+          <label>Notas / Estrategia (opcional)</label>
+          <textarea id="in-notas" placeholder="Razón de entrada, estrategia, emociones..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Timeframe (opcional)</label>
+          <select id="in-tf">
+            <option value="">Seleccionar</option>
+            <option value="1m">1 min</option>
+            <option value="5m">5 min</option>
+            <option value="15m">15 min</option>
+            <option value="30m">30 min</option>
+            <option value="1h">1 hora</option>
+            <option value="4h">4 horas</option>
+            <option value="1d">Diario</option>
+            <option value="1w">Semanal</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Stop Loss (SL)</label>
+          <input type="number" id="in-sl" placeholder="0.00" step="any" inputmode="decimal">
+        </div>
+        <div class="input-group">
+          <label>Take Profit (TP)</label>
+          <input type="number" id="in-tp" placeholder="0.00" step="any" inputmode="decimal">
+        </div>
+
+        <div class="input-group">
+          <label>Captura de Pantalla del Trade</label>
+          <div class="photo-upload-area" id="photo-upload-area" onclick="document.getElementById('in-foto').click()">
+            <input type="file" id="in-foto" accept="image/*" capture="environment" style="display:none" onchange="previewFoto(event)">
+            <div id="photo-preview-container">
+              <div class="photo-placeholder">
+                <div class="photo-icon-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </div>
+                <span>Subir captura de pantalla</span>
+                <span class="photo-hint">JPG, PNG — máx 5MB</span>
+              </div>
+            </div>
+          </div>
+          <button id="btn-remove-photo" class="btn-remove-photo" style="display:none" onclick="removerFoto()">Quitar foto</button>
+        </div>
+
+        <div class="input-group">
+          <label>Estado Emocional ANTES del trade</label>
+          <select id="in-emo-before">
+            <option value="">Seleccionar...</option>
+            <option value="calmado">Calmado</option>
+            <option value="confiado">Confiado</option>
+            <option value="ansioso">Ansioso</option>
+            <option value="frustrado">Frustrado</option>
+            <option value="eufórico">Eufórico</option>
+            <option value="nervioso">Nervioso</option>
+            <option value="impulsivo">Impulsivo</option>
+            <option value="cansado">Cansado</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Estado Emocional DESPUÉS del trade</label>
+          <select id="in-emo-after">
+            <option value="">Seleccionar...</option>
+            <option value="satisfecho">Satisfecho</option>
+            <option value="frustrado">Frustrado</option>
+            <option value="contento">Contento</option>
+            <option value="arrepentido">Arrepentido</option>
+            <option value="orgulloso">Orgulloso</option>
+            <option value="confuso">Confuso</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Nivel de Confianza (1-10)</label>
+          <input type="number" id="in-confianza" min="1" max="10" placeholder="1-10">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Financiero</h3>
+
+        <div class="comm-info-box">
+          <span class="comm-label">Comisión Exness</span>
+          <span id="comm-type-label" class="comm-type">Standard · Spread auto</span>
+        </div>
+
+        <div class="input-group">
+          <label>Apalancamiento</label>
+          <select id="in-lev" oninput="previewPnl()">
+            <option value="1">1:1</option>
+            <option value="2">1:2</option>
+            <option value="5">1:5</option>
+            <option value="10">1:10</option>
+            <option value="20">1:20</option>
+            <option value="50">1:50</option>
+            <option value="100">1:100</option>
+            <option value="200">1:200</option>
+            <option value="400">1:400</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Margen (USD)</label>
+          <input type="number" id="in-monto" placeholder="0.00" step="any" inputmode="decimal" oninput="previewPnl()">
+        </div>
+        <div class="input-group">
+          <label>Precio Entrada</label>
+          <input type="number" id="in-ent" placeholder="0.00" step="any" inputmode="decimal" oninput="previewPnl()">
+        </div>
+        <div class="input-group">
+          <label>Precio Salida</label>
+          <input type="number" id="in-sal" placeholder="0.00" step="any" inputmode="decimal" oninput="previewPnl()">
+        </div>
+
+        <div class="pnl-breakdown">
+          <div class="pnl-row">
+            <span>P&amp;L Bruto</span>
+            <strong id="bruto-preview">$0.00</strong>
+          </div>
+          <div class="pnl-row warn">
+            <span>Comisión Exness</span>
+            <strong id="comm-preview">-$0.00</strong>
+          </div>
+          <div class="pnl-row total">
+            <span>P&amp;L Neto</span>
+            <strong id="pnl-preview">$0.00</strong>
+          </div>
+        </div>
+
+        <button class="btn-action" onclick="ejecutarTrade()">Registrar Trade</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANÁLISIS -->
+  <section id="p-analisis" class="pantalla" style="display:none;">
+    <div class="section-header">
+      <h1>Análisis Estadístico</h1>
+      <button class="btn-export" onclick="exportarCSV()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar CSV
+      </button>
+    </div>
+
+    <div id="overtrading-analysis" class="card overtrading-analysis-card" style="display:none;"></div>
+
+    <div class="stats-row">
+      <div class="stat-box"><span class="stat-label">Win Rate</span><strong id="st-wr">0%</strong><div class="progress-bar"><div id="wr-fill" class="progress-fill"></div></div></div>
+      <div class="stat-box"><span class="stat-label">Profit Factor</span><strong id="st-pf">—</strong></div>
+      <div class="stat-box"><span class="stat-label">Esperanza Matemática</span><strong id="st-exp">$0.00</strong></div>
+      <div class="stat-box"><span class="stat-label">Máx. Drawdown</span><strong id="st-dd" class="danger-text">0%</strong></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box"><span class="stat-label">Mejor Trade</span><strong id="st-best" class="success-text">$0.00</strong></div>
+      <div class="stat-box"><span class="stat-label">Peor Trade</span><strong id="st-worst" class="danger-text">$0.00</strong></div>
+      <div class="stat-box"><span class="stat-label">Racha Ganadora</span><strong id="st-wstreak">0</strong></div>
+      <div class="stat-box"><span class="stat-label">Racha Perdedora</span><strong id="st-lstreak">0</strong></div>
+    </div>
+
+    <div class="stats-row stats-3">
+      <div class="stat-box"><span class="stat-label">Promedio Ganancia</span><strong id="st-avg-win" class="success-text">$0.00</strong></div>
+      <div class="stat-box"><span class="stat-label">Promedio Pérdida</span><strong id="st-avg-loss" class="danger-text">$0.00</strong></div>
+      <div class="stat-box"><span class="stat-label">Ratio R/B Prom.</span><strong id="st-rr">—</strong></div>
+    </div>
+
+    <!-- Psicotrading Section — FIXED: closed div properly -->
+    <div class="card">
+      <h3>🧠 Psicotrading</h3>
+      <div class="stats-row">
+        <div class="stat-box"><span class="stat-label">Trades Ganados con Buena Emoc.</span><strong id="st-psy-good">—</strong></div>
+        <div class="stat-box"><span class="stat-label">Trades Perdidos con Mala Emoc.</span><strong id="st-psy-bad">—</strong></div>
+        <div class="stat-box"><span class="stat-label">Confianza Promedio</span><strong id="st-confianza">—</strong></div>
+        <div class="stat-box"><span class="stat-label">Score Emocional</span><strong id="st-score-emo">—</strong></div>
+      </div>
+    </div>
+
+    <!-- Tabla de activos — FIXED: added missing ID -->
+    <div class="card">
+      <h3>📊 Rendimiento por Activo</h3>
+      <div id="tabla-activos" class="tabla-stats"></div>
+    </div>
+
+    <div class="card">
+      <h3>📅 Calendario (Últimos 30 días)</h3>
+      <div class="chart-wrap" style="height:200px;"><canvas id="c-calendar"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Equity Curve</h3>
+        <div class="chart-wrap" style="height:200px;"><canvas id="c-equity"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Win/Loss</h3>
+        <div class="chart-wrap" style="height:200px;"><canvas id="c-pie"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>P&L por Activo</h3>
+      <div class="chart-wrap" style="height:250px;"><canvas id="c-activo"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>P&L por Día de la Semana</h3>
+      <div class="chart-wrap" style="height:200px;"><canvas id="c-diasemana"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Heatmap Semanal</h3>
+      <div class="chart-wrap" style="height:200px;"><canvas id="c-heatmap"></canvas></div>
+    </div>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="p-historial" class="pantalla" style="display:none;">
+    <div class="section-header">
+      <h1>Historial de Operaciones</h1>
+      <div class="historial-filters">
+        <input type="text" id="fil-buscar" placeholder="Buscar activo..." oninput="filtrarHistorial()" class="search-input">
+        <select id="fil-mercado" onchange="filtrarHistorial()">
+          <option value="">Todos los mercados</option>
+          <option value="crypto">Criptomonedas</option>
+          <option value="forex">Forex</option>
+          <option value="acciones">Acciones</option>
+        </select>
+        <select id="fil-res" onchange="filtrarHistorial()">
+          <option value="">Todos</option>
+          <option value="win">Ganadores</option>
+          <option value="loss">Perdedores</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div id="tabla-historial"></div>
+      <!-- Pagination -->
+      <div id="historial-pagination" class="pagination-wrap"></div>
+    </div>
+  </section>
+
+  <!-- ESTRATEGIAS -->
+  <section id="p-estrategias" class="pantalla" style="display:none;">
+    <div class="section-header">
+      <h1>Gestión de Estrategias</h1>
+    </div>
+    
+    <div class="grid-2">
+      <div class="card">
+        <h3>Nueva Estrategia</h3>
+        <div class="input-group"><label>Nombre de la Estrategia</label><input type="text" id="estrategia-nombre" placeholder="Ej: Breakout BTC 15m"></div>
+        <div class="input-group"><label>Descripción</label><textarea id="estrategia-desc" placeholder="Describe tu setup, reglas de entrada, gestión de riesgo..."></textarea></div>
+        <div class="input-group"><label>Timeframe Preferido</label>
+          <select id="estrategia-tf">
+            <option value="1m">1 min</option>
+            <option value="5m">5 min</option>
+            <option value="15m">15 min</option>
+            <option value="30m">30 min</option>
+            <option value="1h">1 hora</option>
+            <option value="4h">4 horas</option>
+            <option value="1d">Diario</option>
+          </select>
+        </div>
+        <button class="btn-action" onclick="crearEstrategia()">Crear Estrategia</button>
+      </div>
+      <div class="card">
+        <h3>Mis Estrategias</h3>
+        <div id="lista-estrategias"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Rendimiento por Estrategia</h3>
+      <div id="stats-por-estrategia"></div>
+    </div>
+  </section>
+
+  <!-- CUENTAS -->
+  <section id="p-cuentas" class="pantalla" style="display:none;">
+    <div class="section-header"><h1>Gestión de Cuentas</h1></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Nueva Cuenta</h3>
+        <div class="input-group"><label>Nombre</label><input type="text" id="acc-name" placeholder="Ej: Cuenta Demo"></div>
+        <div class="input-group"><label>Balance Inicial (USD)</label><input type="number" id="acc-bal" placeholder="1000" inputmode="decimal"></div>
+        <div class="input-group">
+          <label>Tipo de Cuenta Exness</label>
+          <select id="acc-type">
+            <option value="standard">Standard (mayor spread)</option>
+            <option value="standard_plus">Standard Plus</option>
+            <option value="pro">Pro</option>
+            <option value="raw_spread">Raw Spread</option>
+            <option value="zero">Zero (menor spread)</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Límite diario de trades (anti-sobretradeo)</label>
+          <input type="number" id="acc-limit" placeholder="5" min="1" max="50" value="5">
+        </div>
+        <button class="btn-action" onclick="crearCuenta()">Crear Cuenta</button>
+      </div>
+      <div class="card">
+        <h3>Mis Cuentas</h3>
+        <div id="acc-list-manager"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Mobile bottom nav -->
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+  <button onclick="nav('inicio')" id="mob-btn-inicio" class="active">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Panel</span>
+  </button>
+  <button onclick="nav('operar')" id="mob-btn-operar">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    <span>Operar</span>
+  </button>
+  <button onclick="nav('analisis')" id="mob-btn-analisis">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span>Análisis</span>
+  </button>
+  <button onclick="nav('estrategias')" id="mob-btn-estrategias">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span>Estrategias</span>
+  </button>
+  <button onclick="nav('historial')" id="mob-btn-historial">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+    <span>Historial</span>
+  </button>
+  <button onclick="nav('cuentas')" id="mob-btn-cuentas">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    <span>Cuentas</span>
+  </button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
